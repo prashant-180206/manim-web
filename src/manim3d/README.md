@@ -57,8 +57,10 @@ src/components/editor3d/         Editor3DShell + panels + history + files
   `depth`, `side`, `tube`, `length`, `shaftRadius`, `headRadius`, `headLength`
   and the surface ranges `uMin`/`uMax`/`vMin`/`vMax` are world units; `opacity`
   is unitless and `rotation` is radians.
-- **+x right, +y up, +z toward the viewer.** The default camera sits on `+z`
-  and looks down `-z` at the `z = 0` focus plane.
+- **+x right, +y up, +z toward the viewer.** The camera orbits the focus
+  target with polar angles: `theta` is the azimuth from `+z` toward `+x`, and
+  `phi` is the polar angle from `+y` (default `theta=0°`, `phi=90°` looks down
+  `-z`, matching the original front-on view).
 - **Properties use the existing `Value` helpers.** `Values3D.vector3()` and
   `Values3D.euler()` store `{ x, y, z }` data under `ValueType.vector`; the 2D
   `Values.vector()` is still typed `{ x, y }`. The inspector's

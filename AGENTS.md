@@ -20,8 +20,8 @@ not implemented.
 ## Verification
 
 ```bash
-pnpm exec tsc --noEmit
-pnpm build          # runs tsc && vite build
+deno task check    # type-check (tsc --noEmit)
+deno task build    # tsc && vite build
 ```
 
 There are no browser/smoke tests in this repo. The user has explicitly preferred
@@ -30,19 +30,18 @@ The production build emits a >500 kB chunk warning — that is expected.
 
 ### Local environment (this checkout)
 
-The repo is opened from WSL but Node is installed on Windows. If `pnpm`/`node`
-are not on the WSL `PATH`, use the Windows executable directly:
+The repo is opened from WSL but Deno is installed on Windows (Scoop). If `deno`
+is not on the WSL `PATH`, use the Windows executable directly:
 
 ```bash
-NODE="/mnt/c/Users/Prashant Suthar/scoop/apps/nodejs/26.12.0/node.exe"
+DENO="/mnt/c/Users/Prashant Suthar/scoop/shims/deno.exe"
 
-"$NODE" 'C:\Dev\Projects\manim-web\node_modules\typescript\bin\tsc' \
-  --noEmit -p 'C:\Dev\Projects\manim-web\tsconfig.json'
-
-"$NODE" 'C:\Dev\Projects\manim-web\node_modules\vite\bin\vite.js' \
-  build 'C:\Dev\Projects\manim-web'
+"$DENO" task check
+"$DENO" task build
 ```
 
+If the project scripts are not wired as Deno tasks, run the underlying tools
+with Deno/npm compatibility as needed (for example `"$DENO" run -A npm:typescript/tsc --noEmit -p tsconfig.json`).
 Do not leave dev servers or background processes running.
 
 ## Architecture at a glance

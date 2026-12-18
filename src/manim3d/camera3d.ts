@@ -9,13 +9,16 @@ import type { Vector3Data } from "./utils/types3d";
 |
 | The single place that maps 3D world units to screen pixels.
 |
-| The camera looks straight down -z at a focus plane through `target` (the
-| world origin by default) and is framed so that, on that plane, one world
-| unit spans `PIXELS_PER_UNIT` (50) CSS pixels. That keeps 2D and 3D scenes
-| visually consistent and makes `position` values portable between them.
+| The camera orbits a focus point (`target`) using spherical/polar angles and
+| is framed so that, on the focus plane, one world unit spans `PIXELS_PER_UNIT`
+| (50) CSS pixels. That keeps 2D and 3D scenes visually consistent and makes
+| `position` values portable between them.
 |
-| OrbitControls and an angled/preset camera are intentionally deferred; a
-| future camera rig should keep `resize()` and `distance` semantics.
+| Angles use the common spherical convention:
+| - `phi` is the polar angle from +Y (0° = top, 90° = equator, 180° = bottom)
+| - `theta` is the azimuth from +Z toward +X
+| The default (theta 0°, phi 90°) looks straight down -z, matching the original
+| front-on view.
 |
 */
 
@@ -24,6 +27,10 @@ export interface Camera3DOptions {
   fov?: number;
   /** Focus point in world units. Defaults to the origin. */
   target?: Vector3Data;
+  /** Azimuth angle in degrees (from +Z toward +X). Defaults to 0. */
+  theta?: number;
+  /** Polar angle in degrees from +Y. Defaults to 90. */
+  phi?: number;
 }
 
 export class Camera3D {
@@ -31,6 +38,12 @@ export class Camera3D {
 
   /** Point the camera looks at; also the centre of the focus plane. */
   readonly target = new THREE.Vector3();
+
+  /** Azimuth angle in degrees (from +Z toward +X). */
+  theta = 0;
+
+  /** Polar angle in degrees from +Y (clamped away from the poles). */
+  phi = 90;
 
   /** Logical (CSS pixel) viewport size. */
   width = 1;
@@ -44,6 +57,12 @@ export class Camera3D {
 
     if (options.target) {
       this.target.set(options.target.x, options.target.y, options.target.z);
+    }
+    if (options.theta !== undefined) {
+      this.theta = options.theta;
+    }
+    if (options.phi !== undefined) {
+      this.phi = options.phi;
     }
 
     this.frame();
@@ -77,6 +96,13 @@ export class Camera3D {
     this.frame();
   }
 
+  setOrbit(theta: number, phi: number): void {
+    this.theta = theta;
+    // Clamp away from the exact poles to keep the up vector stable.
+    this.phi = Math.min(179, Math.max(1, phi));
+    this.frame();
+  }
+
   /** Recompute camera placement and the projection matrix. */
   frame(): void {
     const distance = this.distance;
@@ -86,11 +112,16 @@ export class Camera3D {
     this.camera.near = Math.max(0.01, distance / 1000);
     this.camera.far = Math.max(100, distance * 1000);
 
+    const phiRad = THREE.MathUtils.degToRad(this.phi);
+    const thetaRad = THREE.MathUtils.degToRad(this.theta);
+    const sinPhi = Math.sin(phiRad);
+
     this.camera.position.set(
-      this.target.x,
-      this.target.y,
-      this.target.z + distance,
+      this.target.x + distance * sinPhi * Math.sin(thetaRad),
+      this.target.y + distance * Math.cos(phiRad),
+      this.target.z + distance * sinPhi * Math.cos(thetaRad),
     );
+    this.camera.up.set(0, 1, 0);
     this.camera.lookAt(this.target);
     this.camera.updateProjectionMatrix();
   }

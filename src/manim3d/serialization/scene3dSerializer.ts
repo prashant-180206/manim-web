@@ -59,6 +59,10 @@ export interface SerializedAnimation3D {
 export interface SerializedCamera3D {
   fov: number;
   target: Vector3Data;
+  /** Azimuth angle in degrees (from +Z toward +X). Defaults to 0. */
+  theta?: number;
+  /** Polar angle in degrees from +Y. Defaults to 90. */
+  phi?: number;
 }
 
 export interface Scene3DDocument {
@@ -262,6 +266,8 @@ export function serializeScene3D(
     camera: {
       fov: scene.camera.camera.fov,
       target: clone3(scene.camera.target),
+      theta: scene.camera.theta,
+      phi: scene.camera.phi,
     },
     properties: scene.properties.get(),
     mobjects: scene.mobjectManager.all().map(serializeMobject3D),
@@ -484,6 +490,19 @@ export function parseScene3DDocument(input: unknown): Scene3DDocument {
     throw new Error("camera.target must be an { x, y, z } vector.");
   }
 
+  if (data.camera.theta !== undefined && !isFiniteNumber(data.camera.theta)) {
+    throw new Error("camera.theta must be a finite number.");
+  }
+
+  if (
+    data.camera.phi !== undefined &&
+    (!isFiniteNumber(data.camera.phi) ||
+      data.camera.phi <= 0 ||
+      data.camera.phi >= 180)
+  ) {
+    throw new Error("camera.phi must be between 0 and 180 degrees.");
+  }
+
   if (!Array.isArray(data.mobjects)) {
     throw new Error("The scene document must have a mobjects array.");
   }
@@ -558,6 +577,8 @@ export function parseScene3DDocument(input: unknown): Scene3DDocument {
     camera: {
       fov: data.camera.fov,
       target: clone3(data.camera.target),
+      theta: isFiniteNumber(data.camera.theta) ? data.camera.theta : 0,
+      phi: isFiniteNumber(data.camera.phi) ? data.camera.phi : 90,
     },
     properties: isRecord(data.properties)
       ? (data.properties as unknown as Scene3DPropertiesData)
@@ -645,6 +666,8 @@ export function applyScene3D(
     }
 
     scene.camera.camera.fov = document.camera.fov;
+    scene.camera.theta = document.camera.theta ?? 0;
+    scene.camera.phi = document.camera.phi ?? 90;
     scene.camera.setTarget(document.camera.target);
     scene.animationSystem.setCurrentTime(document.timeline.currentTime);
     scene.render();

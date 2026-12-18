@@ -1,4 +1,4 @@
-import { Camera as CameraIcon, Crosshair, Ruler } from "lucide-react";
+import { Camera as CameraIcon, Crosshair, Orbit, Ruler } from "lucide-react";
 
 import { PIXELS_PER_UNIT } from "@/manim/utils/units";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,8 @@ import { SliderField } from "./SliderField";
 import { useEditor3D } from "./editor3dContext";
 
 const DEFAULT_FOV = 45;
+const DEFAULT_THETA = 0;
+const DEFAULT_PHI = 90;
 
 export function Camera3DPanel() {
   const { scene, refresh } = useEditor3D();
@@ -27,6 +29,13 @@ export function Camera3DPanel() {
       y: axis === "y" ? value : camera.target.y,
       z: axis === "z" ? value : camera.target.z,
     });
+    refresh();
+  };
+
+  const commitOrbit = (axis: "theta" | "phi", value: number) => {
+    const nextTheta = axis === "theta" ? value : camera.theta;
+    const nextPhi = axis === "phi" ? value : camera.phi;
+    camera.setOrbit(nextTheta, nextPhi);
     refresh();
   };
 
@@ -72,6 +81,38 @@ export function Camera3DPanel() {
         </CollapsibleSection>
 
         <CollapsibleSection
+          title="Orbit"
+          icon={<Orbit className="size-3" />}
+          defaultOpen
+        >
+          <div className="space-y-3">
+            <p className="text-[10px] leading-relaxed text-muted-foreground">
+              Polar camera controls. Theta is the horizontal angle around the
+              target; phi is the vertical angle from the top (+Y) axis.
+            </p>
+
+            <SliderField
+              label="Theta"
+              hint="deg"
+              value={camera.theta}
+              min={-180}
+              max={180}
+              step={1}
+              onChange={(val) => commitOrbit("theta", val)}
+            />
+            <SliderField
+              label="Phi"
+              hint="deg"
+              value={camera.phi}
+              min={1}
+              max={179}
+              step={1}
+              onChange={(val) => commitOrbit("phi", val)}
+            />
+          </div>
+        </CollapsibleSection>
+
+        <CollapsibleSection
           title="Focus target"
           icon={<Crosshair className="size-3" />}
           defaultOpen
@@ -100,6 +141,8 @@ export function Camera3DPanel() {
               className="w-full mt-2"
               onClick={() => {
                 camera.camera.fov = DEFAULT_FOV;
+                camera.theta = DEFAULT_THETA;
+                camera.phi = DEFAULT_PHI;
                 camera.setTarget({ x: 0, y: 0, z: 0 });
                 refresh();
               }}
